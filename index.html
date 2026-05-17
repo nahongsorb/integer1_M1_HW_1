@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบฝึกหัดจำนวนเต็ม - ตะลุยด่าน</title>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .app-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 900px;
+            width: 100%;
+            position: relative;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        /* สไตล์สำหรับเมนูเปลี่ยนหน้า */
+        .tabs {
+            display: none; /* ซ่อนไว้ก่อนเข้าเกม */
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.1rem;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover { background-color: #bdc3c7; }
+        .tab-btn.active { background-color: #3498db; color: white; }
+
+        .page-content { display: none; animation: fadeIn 0.5s; }
+        .page-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- หน้า Login --- */
+        .login-box { text-align: center; padding: 40px 20px; }
+        .login-box input { padding: 12px; font-size: 1.2rem; border: 2px solid #3498db; border-radius: 8px; width: 80%; max-width: 300px; margin-bottom: 20px; text-align: center; font-family: inherit; }
+        .login-box button { background-color: #3498db; font-size: 1.2rem; padding: 12px 30px; }
+        .login-box button:hover { background-color: #2980b9; }
+
+        /* --- ระบบล็อกข้อ --- */
+        .step-item { opacity: 0.4; pointer-events: none; transition: all 0.4s ease; position: relative; }
+        .step-item.active { opacity: 1; pointer-events: auto; transform: scale(1.02); box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2); border-color: #3498db; }
+        .step-item.completed { opacity: 1; pointer-events: none; border-color: #2ecc71; background-color: #f0fdf4; }
+
+        /* --- สไตล์ของหน้า 1 (ลากวาง) --- */
+        .group-title { color: #e67e22; font-size: 1.4rem; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .problem-block { background-color: #fdfdfd; border: 2px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .problem-header { font-weight: bold; font-size: 1.1rem; margin-bottom: 15px; color: #34495e; }
+        .drag-area { display: flex; flex-wrap: wrap; gap: 10px; min-height: 70px; padding: 15px; background-color: #eef2f3; border: 2px dashed #bdc3c7; border-radius: 8px; margin-bottom: 15px; }
+        .number-card { background-color: #3498db; color: white; font-size: 1.3rem; font-weight: bold; padding: 12px 20px; border-radius: 8px; cursor: grab; user-select: none; box-shadow: 0 3px 5px rgba(0,0,0,0.1); }
+        .number-card:active { cursor: grabbing; transform: scale(1.05); }
+        .number-card.dragging { opacity: 0.5; }
+        .action-area { display: flex; align-items: center; gap: 15px; }
+
+        /* --- สไตล์ของหน้า 2 --- */
+        .math-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .math-grid-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        @media (max-width: 800px) { .math-grid-3col { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .math-grid { grid-template-columns: 1fr; } .math-grid-3col { grid-template-columns: 1fr; } }
+        
+        .math-item { background-color: #fdfdfd; border: 2px solid #e0e0e0; border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .math-equation { font-size: 1.2rem; font-weight: bold; color: #2c3e50; }
+        .math-equation-inline { font-size: 1.2rem; font-weight: bold; color: #2c3e50; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .math-input-group { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+        input[type="number"] { padding: 8px; font-size: 1.1rem; border: 2px solid #bdc3c7; border-radius: 6px; width: 80px; font-family: inherit; }
+        .blank-input { width: 60px !important; text-align: center; }
+
+        button { background-color: #2ecc71; color: white; border: none; padding: 8px 15px; font-size: 1rem; border-radius: 6px; cursor: pointer; transition: 0.3s; white-space: nowrap; font-family: inherit; font-weight: bold; }
+        button:hover { background-color: #27ae60; }
+        button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+        .feedback { font-size: 1rem; font-weight: bold; min-height: 20px; display: flex; align-items: center;}
+        .correct { color: #27ae60; }
+        .incorrect { color: #e74c3c; }
+
+        /* --- หน้า 3 (สรุปผล) --- */
+        .summary-box { text-align: center; padding: 40px 20px; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; background-color: #2ecc71; color: white; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: bold; margin: 0 auto 20px auto; box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4); }
+
+        .admin-btn { position: absolute; bottom: 10px; right: 10px; background: none; border: none; color: #ccc; font-size: 0.8rem; cursor: pointer; padding: 5px; }
+        .admin-btn:hover { color: #999; }
+        #progress-text { text-align: center; font-weight: bold; color: #7f8c8d; margin-bottom: 20px; display: none; }
+
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>แบบฝึกหัดจำนวนเต็ม</h1>
+        <div id="progress-text">ความคืบหน้า: 0 / 27 ข้อ</div>
+        
+        <div id="nav-tabs" class="tabs">
+            <button class="tab-btn active" id="tab-page1" onclick="switchPage('page1')">หน้าที่ 1: เรียงลำดับ</button>
+            <button class="tab-btn" id="tab-page2" onclick="switchPage('page2')">หน้าที่ 2: หาผลลบ</button>
+        </div>
+        
+        <div id="page0" class="page-content active">
+            <div class="login-box">
+                <h2>👋 ยินดีต้อนรับ</h2>
+                <p>กรุณากรอกชื่อเล่นของคุณเพื่อเริ่มตะลุยด่าน</p>
+                <input type="text" id="player-name" placeholder="ชื่อเล่น..." onkeypress="if(event.key === 'Enter') startGame()">
+                <br>
+                <button onclick="startGame()">เริ่มทำแบบฝึกหัด</button>
+            </div>
+        </div>
+
+        <div id="page1" class="page-content">
+            <div id="all-problems-container"></div>
+        </div>
+
+        <div id="page2" class="page-content">
+            <div class="group-title" style="margin-top: 0;">1. จงหาผลลบ</div>
+            <div class="math-grid">
+                <div id="math-part1-container" style="display: contents;"></div>
+            </div>
+
+            <div class="group-title">2. จงหาจำนวนเต็มที่เติมลงในช่องว่าง</div>
+            <div class="math-grid-3col">
+                <div id="math-part2-container" style="display: contents;"></div>
+            </div>
+        </div>
+
+        <div id="page3" class="page-content">
+            <div class="summary-box">
+                <h2>🎉 ยินดีด้วย! <span id="show-name" style="color:#3498db;"></span></h2>
+                <p>คุณตะลุยด่านครบทุกข้อแล้ว</p>
+                <div class="score-circle">27/27</div>
+                <h3 style="color: #e74c3c;">จำนวนครั้งที่ตอบผิด: <span id="show-mistakes">0</span> ครั้ง</h3>
+                <button onclick="location.reload()" style="background-color: #3498db; margin-top: 20px;">ทำแบบฝึกหัดอีกครั้ง</button>
+            </div>
+        </div>
+
+        <button class="admin-btn" onclick="adminUnlock()">🔒 ระบบผู้สอน</button>
+    </div>
+
+    <script>
+        /* === ข้อมูลโจทย์ทั้งหมด (ต้องอยู่ด้านบนเพื่อให้ Admin เข้าถึงได้) === */
+        const problemGroups = [
+            { type: 'asc', items: [ { id: '1.1', numbers: [-4, 5, 0, -2, 7, 9, -7] }, { id: '1.2', numbers: [10, 11, -12, -8, -20, 14, 13] }, { id: '1.3', numbers: [-8, 8, 5, -7, -1, 0, 9, -11, 1] } ], title: "1. จงเรียงลำดับจำนวนที่กำหนดให้จากน้อยไปมาก" },
+            { type: 'desc', items: [ { id: '2.1', numbers: [4, 3, -1, 6, 0, -7] }, { id: '2.2', numbers: [-18, 10, -13, -11, 9, 8] }, { id: '2.3', numbers: [9, 17, -24, 20, -27, -14, 19] } ], title: "2. จงเรียงลำดับจำนวนที่กำหนดให้จากมากไปน้อย" }
+        ];
+
+        const mathPart1 = [
+            { id: '1-1', eq: '1.1) (19 - 7) - 14', ans: -2 }, { id: '1-2', eq: '1.2) [(-10) - 18] - 5', ans: -33 },
+            { id: '1-3', eq: '1.3) [16 - (-6)] - (-34)', ans: 56 }, { id: '1-4', eq: '1.4) [-11 - (-23)] - 17', ans: -5 },
+            { id: '1-5', eq: '1.5) 20 - [-13 - 4]', ans: 37 }, { id: '1-6', eq: '1.6) -44 - [12 - (-5)]', ans: -61 }
+        ];
+
+        const mathPart2 = [
+            { id: '2-1', eq: '2.1) [ ] - 4 = 1', ans: 5 }, { id: '2-6', eq: '2.6) 0 - [ ] = 16', ans: -16 }, { id: '2-11', eq: '2.11) (-88) - [ ] = -88', ans: 0 },
+            { id: '2-2', eq: '2.2) 8 - [ ] = -2', ans: 10 }, { id: '2-7', eq: '2.7) 3 - [ ] = 0', ans: 3 }, { id: '2-12', eq: '2.12) 5 - [ ] = -20', ans: 25 },
+            { id: '2-3', eq: '2.3) -5 - [ ] = -11', ans: 6 }, { id: '2-8', eq: '2.8) (-5) - [ ] = 0', ans: -5 }, { id: '2-13', eq: '2.13) 9 - [ ] = 19', ans: -10 },
+            { id: '2-4', eq: '2.4) [ ] - 0 = -9', ans: -9 }, { id: '2-9', eq: '2.9) [ ] - (-3) = 13', ans: 10 }, { id: '2-14', eq: '2.14) [ ] - 24 = -27', ans: -3 },
+            { id: '2-5', eq: '2.5) [ ] - (-7) = 7', ans: 0 }, { id: '2-10', eq: '2.10) [ ] - (-3) = -7', ans: -10 }, { id: '2-15', eq: '2.15) [ ] - 30 = -20', ans: 10 }
+        ];
+        const sortedPart2 = [];
+        for(let i=0; i<5; i++) { sortedPart2.push(mathPart2[i], mathPart2[i+5], mathPart2[i+10]); }
+
+        const stepsSequence = [
+            'sort-1.1', 'sort-1.2', 'sort-1.3', 'sort-2.1', 'sort-2.2', 'sort-2.3',
+            'math-1-1', 'math-1-2', 'math-1-3', 'math-1-4', 'math-1-5', 'math-1-6',
+            'math-2-1', 'math-2-2', 'math-2-3', 'math-2-4', 'math-2-5', 'math-2-6', 
+            'math-2-7', 'math-2-8', 'math-2-9', 'math-2-10', 'math-2-11', 'math-2-12', 
+            'math-2-13', 'math-2-14', 'math-2-15'
+        ];
+
+        /* === ตัวแปรระบบ === */
+        let playerName = "";
+        let mistakes = 0;
+        let currentStepIndex = 0;
+
+        /* === ฟังก์ชันเริ่มเกมและสลับหน้า === */
+        function startGame() {
+            const input = document.getElementById('player-name').value.trim();
+            if(!input) { alert("กรุณากรอกชื่อเล่นก่อนนะ!"); return; }
+            playerName = input;
+            document.getElementById('show-name').textContent = playerName;
+            
+            document.getElementById('nav-tabs').style.display = 'flex';
+            document.getElementById('progress-text').style.display = 'block';
+            switchPage('page1');
+            updateProgressText();
+            document.getElementById('step-' + stepsSequence[0]).classList.add('active');
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            // อัปเดตสถานะปุ่มเมนู (Tabs)
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if(pageId === 'page1' || pageId === 'page2') {
+                const activeTab = document.getElementById(`tab-${pageId}`);
+                if(activeTab) activeTab.classList.add('active');
+            }
+        }
+
+        function updateProgressText() {
+            document.getElementById('progress-text').textContent = `ความคืบหน้า: ${currentStepIndex} / 27 ข้อ`;
+        }
+
+        /* === ฟังก์ชันเมื่อตอบถูก === */
+        function unlockNextStep(currentId) {
+            const currentEl = document.getElementById('step-' + currentId);
+            currentEl.classList.remove('active');
+            currentEl.classList.add('completed');
+            currentEl.querySelector('button').disabled = true;
+
+            currentStepIndex++;
+            updateProgressText();
+
+            if (currentStepIndex < stepsSequence.length) {
+                const nextId = stepsSequence[currentStepIndex];
+                const nextEl = document.getElementById('step-' + nextId);
+                
+                if (nextId === 'math-1-1') {
+                    alert("เก่งมาก! ผ่านหน้าแรกแล้ว ไปต่อหน้า 2 กันเลย 🚀");
+                    switchPage('page2');
+                }
+                nextEl.classList.add('active');
+                setTimeout(() => nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+            } else {
+                finishGame();
+            }
+        }
+
+        function finishGame() {
+            document.getElementById('progress-text').style.display = 'none';
+            document.getElementById('nav-tabs').style.display = 'none';
+            document.getElementById('show-mistakes').textContent = mistakes;
+            switchPage('page3');
+        }
+
+        /* === ระบบผู้สอน: เติมคำตอบอัตโนมัติแล้วพุ่งไปหน้าสรุป === */
+        function adminUnlock() {
+            const pin = prompt("กรุณากรอกรหัสผ่าน (ใส่ 9999 เพื่อเฉลยและข้ามไปหน้าสรุป):");
+            if (pin === "9999") {
+                if(!playerName) playerName = "ผู้สอน (Admin)";
+                document.getElementById('show-name').textContent = playerName;
+                
+                // 1. เติมคำตอบหน้า 1 (จัดเรียง DOM Element ใหม่)
+                problemGroups.forEach(group => {
+                    group.items.forEach(item => {
+                        const dragArea = document.getElementById(`drag-container-${item.id}`);
+                        if(dragArea) {
+                            const cards = Array.from(dragArea.querySelectorAll('.number-card'));
+                            cards.sort((a, b) => {
+                                const valA = parseInt(a.dataset.value);
+                                const valB = parseInt(b.dataset.value);
+                                return group.type === 'asc' ? valA - valB : valB - valA;
+                            });
+                            cards.forEach(card => dragArea.appendChild(card));
+                            
+                            // เปลี่ยนสถานะเป็น Completed
+                            const block = document.getElementById(`step-sort-${item.id}`);
+                            block.classList.remove('active'); block.classList.add('completed');
+                            block.querySelector('button').disabled = true;
+                            const fb = document.getElementById(`fb-sort-${item.id}`);
+                            fb.innerHTML = '✅ ถูกต้อง! (Auto)'; fb.className = 'feedback correct';
+                        }
+                    });
+                });
+
+                // 2. เติมคำตอบหน้า 2 (กรอก Input)
+                mathPart1.concat(sortedPart2).forEach(item => {
+                    const input = document.getElementById(`ans-${item.id}`);
+                    if(input) input.value = item.ans;
+                    
+                    const block = document.getElementById(`step-math-${item.id}`);
+                    block.classList.remove('active'); block.classList.add('completed');
+                    const btn = document.getElementById(`btn-${item.id}`);
+                    if(btn) btn.disabled = true;
+                    const fb = document.getElementById(`fb-${item.id}`);
+                    if(fb) { fb.innerHTML = '✅ ถูกต้อง! (Auto)'; fb.className = 'feedback correct'; }
+                });
+
+                // 3. ปรับค่าและข้ามไปหน้า 3
+                currentStepIndex = 27;
+                finishGame();
+                alert("ระบบทำการเติมคำตอบที่ถูกต้องทุกข้อ และข้ามมายังหน้าสรุปผลเรียบร้อยแล้วครับ!");
+            } else if (pin) {
+                alert("รหัสผ่านไม่ถูกต้อง!");
+            }
+        }
+
+        /* === ส่วนสร้าง UI หน้า 1 === */
+        const container1 = document.getElementById('all-problems-container');
+        problemGroups.forEach(group => {
+            const groupTitle = document.createElement('div');
+            groupTitle.className = 'group-title'; groupTitle.textContent = group.title;
+            container1.appendChild(groupTitle);
+
+            group.items.forEach(item => {
+                const block = document.createElement('div');
+                block.className = 'problem-block step-item';
+                block.id = `step-sort-${item.id}`; 
+
+                const header = document.createElement('div');
+                header.className = 'problem-header'; header.textContent = `ข้อ ${item.id}`;
+                block.appendChild(header);
+
+                const dragArea = document.createElement('div');
+                dragArea.className = 'drag-area'; dragArea.id = `drag-container-${item.id}`; dragArea.dataset.groupId = item.id; 
+
+                item.numbers.forEach(num => {
+                    const card = document.createElement('div');
+                    card.className = 'number-card'; card.setAttribute('draggable', 'true');
+                    card.textContent = num; card.dataset.value = num; card.dataset.groupId = item.id; 
+                    card.addEventListener('dragstart', () => card.classList.add('dragging'));
+                    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+                    dragArea.appendChild(card);
+                });
+
+                dragArea.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    const draggable = document.querySelector('.dragging');
+                    if (draggable && draggable.dataset.groupId === dragArea.dataset.groupId) {
+                        const after = [...dragArea.querySelectorAll('.number-card:not(.dragging)')]
+                            .reduce((closest, child) => {
+                                const box = child.getBoundingClientRect(); const offset = e.clientX - box.left - box.width / 2;
+                                return (offset < 0 && offset > closest.offset) ? { offset: offset, element: child } : closest;
+                            }, { offset: Number.NEGATIVE_INFINITY }).element;
+                        if (after == null) dragArea.appendChild(draggable);
+                        else dragArea.insertBefore(draggable, after);
+                    }
+                });
+                block.appendChild(dragArea);
+
+                const actionArea = document.createElement('div'); actionArea.className = 'action-area';
+                const btn = document.createElement('button'); btn.textContent = 'ตรวจคำตอบ';
+                const feedback = document.createElement('div'); feedback.id = `fb-sort-${item.id}`; feedback.className = 'feedback';
+                
+                btn.onclick = () => {
+                    const cards = dragArea.querySelectorAll('.number-card');
+                    const currentOrder = Array.from(cards).map(c => parseInt(c.dataset.value));
+                    let isCorrect = true;
+                    for (let i = 0; i < currentOrder.length - 1; i++) {
+                        if (group.type === 'asc' && currentOrder[i] > currentOrder[i + 1]) { isCorrect = false; break; }
+                        if (group.type === 'desc' && currentOrder[i] < currentOrder[i + 1]) { isCorrect = false; break; }
+                    }
+                    if (isCorrect) {
+                        feedback.innerHTML = '✅ ถูกต้อง!'; feedback.className = 'feedback correct';
+                        unlockNextStep(`sort-${item.id}`);
+                    } else {
+                        mistakes++;
+                        feedback.innerHTML = '❌ ยังไม่ถูก ลองใหม่นะ'; feedback.className = 'feedback incorrect';
+                    }
+                };
+
+                actionArea.appendChild(btn); actionArea.appendChild(feedback);
+                block.appendChild(actionArea); container1.appendChild(block);
+            });
+        });
+
+        /* === ส่วนสร้าง UI หน้า 2 === */
+        const container2_1 = document.getElementById('math-part1-container');
+        mathPart1.forEach(item => {
+            container2_1.innerHTML += `
+                <div class="math-item step-item" id="step-math-${item.id}">
+                    <div class="math-equation">${item.eq}</div>
+                    <div class="math-input-group">
+                        <input type="number" id="ans-${item.id}" placeholder="ตอบ..." onkeypress="if(event.key === 'Enter') document.getElementById('btn-${item.id}').click()">
+                        <button id="btn-${item.id}" onclick="checkMath('${item.id}', ${item.ans})">ตรวจ</button>
+                    </div>
+                    <div id="fb-${item.id}" class="feedback"></div>
+                </div>`;
+        });
+
+        const container2_2 = document.getElementById('math-part2-container');
+        sortedPart2.forEach(item => {
+            const eqHtml = item.eq.replace('[ ]', `<input type="number" id="ans-${item.id}" class="blank-input" onkeypress="if(event.key === 'Enter') document.getElementById('btn-${item.id}').click()">`);
+            container2_2.innerHTML += `
+                <div class="math-item step-item" id="step-math-${item.id}">
+                    <div class="math-equation-inline">${eqHtml}</div>
+                    <div class="math-input-group">
+                        <button id="btn-${item.id}" onclick="checkMath('${item.id}', ${item.ans})">ตรวจ</button>
+                        <span id="fb-${item.id}" class="feedback"></span>
+                    </div>
+                </div>`;
+        });
+
+        function checkMath(id, correctAnswer) {
+            const val = parseInt(document.getElementById(`ans-${id}`).value);
+            const fb = document.getElementById(`fb-${id}`);
+            if (isNaN(val)) { fb.innerHTML = '❌ ใส่ตัวเลขก่อน'; fb.className = 'feedback incorrect'; return; }
+            
+            if (val === correctAnswer) {
+                fb.innerHTML = '✅ ถูกต้อง!'; fb.className = 'feedback correct';
+                unlockNextStep(`math-${id}`);
+            } else {
+                mistakes++;
+                fb.innerHTML = '❌ ผิดครับ'; fb.className = 'feedback incorrect';
+            }
+        }
+    </script>
+</body>
+</html>
